@@ -142,36 +142,66 @@ Allocates budget limits to specific expense categories for a month.
 ---
 
 ## 6. Table: `savings_goals`
-Tracks target goals (e.g. Pink Dress, Headphones, Goa Trip).
+Tracks target goals (e.g. Pink Dress, Headphones, Goa Trip) and current accumulated balances.
 
 ### Columns
-* `id` (UUID): Primary Key.
-* `user_id` (UUID): Reference to `profiles`.
-* `name` (TEXT): Goal name.
-* `emoji` (TEXT): Icon emoji.
-* `color` (TEXT): Color hex code.
-* `target_amount` (NUMERIC): Target cost.
-* `saved_amount` (NUMERIC): Currently saved balance.
-* `deadline` (DATE): Target completion date.
-* `status` (TEXT): `active`, `completed`, or `archived`.
+| Column | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | UUID | PRIMARY KEY, DEFAULT gen_random_uuid() | Unique ID |
+| `user_id` | UUID | REFERENCES `profiles (id)` on delete cascade | Goal owner |
+| `name` | TEXT | Max length 120 | Display name |
+| `emoji` | TEXT | DEFAULT '🎯', max length 10 | Emoji representation |
+| `color` | TEXT | DEFAULT '#F8C8DC', hex regex check | Hex color representation |
+| `target_amount` | NUMERIC | > 0 | Target monetary amount |
+| `saved_amount` | NUMERIC | DEFAULT 0, >= 0, check: <= target_amount * 1.5 | Current savings sum |
+| `deadline` | DATE | Nullable | Goal target date |
+| `status` | TEXT | DEFAULT 'active', check: `active`, `completed`, `archived` | Manual db status status |
+| `completed_at` | TIMESTAMPTZ | Nullable | Timestamp of completion |
+| `created_at` | TIMESTAMPTZ | DEFAULT now() | Creation timestamp |
+| `updated_at` | TIMESTAMPTZ | DEFAULT now() | Last update timestamp |
+| `deleted_at` | TIMESTAMPTZ | Nullable | Soft-delete timestamp |
+
+### Indexes
+* `idx_savings_goals_user_status` (user_id, status) where `deleted_at is null`
+* `idx_savings_goals_user_deadline` (user_id, deadline) where `deleted_at is null and status = 'active'`
 
 ### Triggers
-* `savings_goals_check_completion`: Auto-completes goal status to `completed` when `saved_amount >= target_amount`.
+* `savings_goals_set_updated_at`: Updates `updated_at` before updates.
+* `savings_goals_check_completion`: Fires `before insert or update` to auto-set `status = 'completed'` when `saved_amount >= target_amount`.
+
+### RLS Policies
+* `savings_goals_select_own`: Select allowed if `user_id = auth.uid()` and not deleted.
+* `savings_goals_insert_own`: Insert allowed if `user_id = auth.uid()`.
+* `savings_goals_update_own`: Update allowed if `user_id = auth.uid()` and not deleted.
+* `savings_goals_delete_own`: Delete allowed if `user_id = auth.uid()`.
 
 ---
 
 ## 7. Table: `goal_contributions`
-Logs individual savings contributions towards a goal.
+Logs individual savings contribution entries deposited towards target goals.
 
 ### Columns
-* `id` (UUID): Primary Key.
-* `goal_id` (UUID): Reference to `savings_goals`.
-* `user_id` (UUID): Reference to `profiles`.
-* `amount` (NUMERIC): Contribution value.
-* `note` (TEXT): Optional comment.
+| Column | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | UUID | PRIMARY KEY, DEFAULT gen_random_uuid() | Unique ID |
+| `goal_id` | UUID | REFERENCES `savings_goals (id)` on delete cascade | Target goal |
+| `user_id` | UUID | REFERENCES `profiles (id)` on delete cascade | Contribution owner |
+| `amount` | NUMERIC | > 0 | Contribution amount |
+| `note` | TEXT | DEFAULT '', max length 300 | Optional deposit note |
+| `contributed_at` | TIMESTAMPTZ | DEFAULT now() | Contribution timestamp |
+| `created_at` | TIMESTAMPTZ | DEFAULT now() | Log created timestamp |
+
+### Indexes
+* `idx_goal_contributions_goal` (goal_id, contributed_at DESC)
+* `idx_goal_contributions_user` (user_id, contributed_at DESC)
 
 ### Triggers
-* `goal_contributions_sync_saved`: Recomputes and updates `savings_goals.saved_amount` when contributions are created, updated, or deleted.
+* `goal_contributions_sync_saved`: Fires `after insert or update or delete` to automatically recompute and update `saved_amount` on `savings_goals`.
+
+### RLS Policies
+* `goal_contributions_select_own`: Select allowed if `user_id = auth.uid()`.
+* `goal_contributions_insert_own`: Insert allowed if `user_id = auth.uid()` and corresponding savings goal belongs to `auth.uid()`.
+* `goal_contributions_delete_own`: Delete allowed if `user_id = auth.uid()`.
 
 ---
 
