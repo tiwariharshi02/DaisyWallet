@@ -11,6 +11,7 @@ create table if not exists public.expenses (
   title         text not null default '' check (char_length(title) <= 120),
   note          text not null default '' check (char_length(note) <= 500),
   amount        numeric(12, 2) not null check (amount > 0),
+  payment_method text not null default 'cash' check (payment_method in ('cash', 'upi', 'card', 'wallet', 'bank_transfer')),
   expense_date  date not null default current_date,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now(),
@@ -28,6 +29,12 @@ create index if not exists idx_expenses_user_category
 create index if not exists idx_expenses_user_created
   on public.expenses (user_id, created_at desc)
   where deleted_at is null;
+
+-- Explicit indexes requested by user
+create index if not exists idx_expenses_deleted_at on public.expenses (deleted_at);
+create index if not exists idx_expenses_category_id on public.expenses (category_id);
+create index if not exists idx_expenses_expense_date on public.expenses (expense_date desc);
+create index if not exists idx_expenses_user_id on public.expenses (user_id);
 
 -- Full-text search on title + note (Phase 4 search feature)
 create index if not exists idx_expenses_search

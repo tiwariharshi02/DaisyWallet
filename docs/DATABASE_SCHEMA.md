@@ -99,6 +99,7 @@ Records user spending transactions.
 | `title` | TEXT | Max length 120 | Short description |
 | `note` | TEXT | Max length 500 | Optional longer notes |
 | `amount` | NUMERIC | > 0 | Spent amount |
+| `payment_method` | TEXT | DEFAULT 'cash', check: `cash`, `upi`, `card`, `wallet`, `bank_transfer` | Payment method used |
 | `expense_date` | DATE | DEFAULT current_date | Transaction date |
 | `created_at` | TIMESTAMPTZ | DEFAULT now() | Creation timestamp |
 | `updated_at` | TIMESTAMPTZ | DEFAULT now() | Last update timestamp |
@@ -109,6 +110,10 @@ Records user spending transactions.
 * `idx_expenses_user_category` (user_id, category_id)
 * `idx_expenses_user_created` (user_id, created_at DESC)
 * `idx_expenses_search` (GIN index on `to_tsvector('english', title || ' ' || note)`)
+* `idx_expenses_deleted_at` (deleted_at) - speeds up soft-delete queries filtering.
+* `idx_expenses_category_id` (category_id) - general index on category.
+* `idx_expenses_expense_date` (expense_date desc) - sorted dates index.
+* `idx_expenses_user_id` (user_id) - quick owner identification index.
 
 ---
 
