@@ -205,5 +205,13 @@ Logs individual savings contribution entries deposited towards target goals.
 
 ---
 
-## 8. Planned Future Schema Modifications
+## 8. Dashboard & Analytics Table Integration
+The Dashboard Summary and Spending Analytics services execute integrated reads across:
+* `profiles` (for default limits)
+* `monthly_budgets` (for monthly caps and targets)
+* `expenses` (filtered by dates, excluding soft deleted rows)
+* `savings_goals` (to fetch target goals and statuses)
+* `goal_contributions` (to determine monthly contributions)
+
+## 9. Planned Future Schema Modifications
 The remaining tables (e.g., Monthly Reports, Notifications, Achievements, and Chat logs) will be detailed in later phases.

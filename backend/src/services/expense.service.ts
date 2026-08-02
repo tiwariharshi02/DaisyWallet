@@ -3,7 +3,7 @@ import type { Expense, PaginatedExpensesResponse, PaymentMethod } from '../types
 import type { CreateExpenseInput, UpdateExpenseInput } from '../validators/expense.validator.js';
 import { AppError } from '../utils/AppError.js';
 
-interface DbExpenseRow {
+export interface DbExpenseRow {
   id: string;
   user_id: string;
   category_id: string;
@@ -24,7 +24,7 @@ interface DbExpenseRow {
   };
 }
 
-function mapDbRowToExpense(row: DbExpenseRow): Expense {
+export function mapDbRowToExpense(row: DbExpenseRow): Expense {
   if (!row.category) {
     throw new AppError('Category data is missing from joined result', 500, { code: 'DATA_INTEGRITY_ERROR' });
   }

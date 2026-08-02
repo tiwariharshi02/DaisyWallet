@@ -3,7 +3,7 @@ import type { Goal, GoalContribution, GoalStatus, PaginatedGoalsResponse } from 
 import type { CreateGoalInput, GetGoalsQueryInput, UpdateGoalInput } from '../validators/goal.validator.js';
 import { AppError } from '../utils/AppError.js';
 
-interface DbGoalContribution {
+export interface DbGoalContribution {
   id: string;
   goal_id: string;
   user_id: string;
@@ -13,7 +13,7 @@ interface DbGoalContribution {
   created_at: string;
 }
 
-interface DbGoalRow {
+export interface DbGoalRow {
   id: string;
   user_id: string;
   name: string;
@@ -30,7 +30,7 @@ interface DbGoalRow {
   contributions?: DbGoalContribution[];
 }
 
-function mapDbRowToGoal(row: DbGoalRow): Goal {
+export function mapDbRowToGoal(row: DbGoalRow): Goal {
   const targetAmount = Number(row.target_amount);
   const savedAmount = Number(row.saved_amount);
   const remainingAmount = Math.max(0, targetAmount - savedAmount);
