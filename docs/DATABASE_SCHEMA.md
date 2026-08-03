@@ -221,5 +221,11 @@ Table `public.notifications` stores user alerts:
 ## 10. Dynamic Calculations
 Dynamic reports, health scores, financial personalities, and achievement locks are computed in-memory in the service layer, keeping the database light and simple.
 
-## 11. Planned Future Schema Modifications
-The remaining tables (e.g., Chat logs) will be detailed in later phases.
+## 11. Mascot & AI Chat Schema
+The chatbot features are tracked across:
+* `public.daisy_chat_sessions`: Group chat history sessions. Includes auto updated timestamp `last_message_at`.
+* `public.daisy_chat_history`: Individual messages storing roles (`user` or `assistant`), contents, and metadata.
+* `public.affordability_checks`: Logs for "Can I Afford This?" verdicts (`yes`, `maybe`, `no`) along with calculated remaining budgets and savings impacts.
+
+## 12. Project Completion Summary
+All 8 planned backend development phases of DaisyWallet have been successfully implemented, verified, documented, and compile clean. The architecture provides full capability to extend components or replace the rule-based mascot replies with a generative LLM endpoint.

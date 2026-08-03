@@ -10,6 +10,7 @@ import reportRoutes from './report.routes.js';
 import personalityRoutes from './personality.routes.js';
 import achievementRoutes from './achievement.routes.js';
 import notificationRoutes from './notification.routes.js';
+import daisyRoutes from './daisy.routes.js';
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use('/report', reportRoutes);
 router.use('/personality', personalityRoutes);
 router.use('/achievements', achievementRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/daisy', daisyRoutes);
 
 export default router;
