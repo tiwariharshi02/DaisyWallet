@@ -11,7 +11,8 @@ create table if not exists public.notifications (
     'goal_reminder',
     'monthly_report_ready',
     'achievement',
-    'overspending_alert'
+    'overspending_alert',
+    'daisy_tip'
   )),
   title       text not null check (char_length(title) between 1 and 120),
   message     text not null check (char_length(message) between 1 and 500),

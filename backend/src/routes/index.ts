@@ -6,6 +6,10 @@ import expenseRoutes from './expense.routes.js';
 import goalRoutes from './goal.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import analyticsRoutes from './analytics.routes.js';
+import reportRoutes from './report.routes.js';
+import personalityRoutes from './personality.routes.js';
+import achievementRoutes from './achievement.routes.js';
+import notificationRoutes from './notification.routes.js';
 
 const router = Router();
 
@@ -16,5 +20,9 @@ router.use('/expenses', expenseRoutes);
 router.use('/goals', goalRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/analytics', analyticsRoutes);
+router.use('/report', reportRoutes);
+router.use('/personality', personalityRoutes);
+router.use('/achievements', achievementRoutes);
+router.use('/notifications', notificationRoutes);
 
 export default router;

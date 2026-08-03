@@ -206,12 +206,20 @@ Logs individual savings contribution entries deposited towards target goals.
 ---
 
 ## 8. Dashboard & Analytics Table Integration
-The Dashboard Summary and Spending Analytics services execute integrated reads across:
-* `profiles` (for default limits)
+The Dashboard Summary, Spending Analytics, and Monthly Report services execute integrated reads across:
+* `profiles` (for default limits and notification preferences)
 * `monthly_budgets` (for monthly caps and targets)
 * `expenses` (filtered by dates, excluding soft deleted rows)
 * `savings_goals` (to fetch target goals and statuses)
 * `goal_contributions` (to determine monthly contributions)
 
-## 9. Planned Future Schema Modifications
-The remaining tables (e.g., Monthly Reports, Notifications, Achievements, and Chat logs) will be detailed in later phases.
+## 9. Notifications Schema
+Table `public.notifications` stores user alerts:
+* Allowed types: `budget_alert`, `goal_reminder`, `monthly_report_ready`, `achievement`, `overspending_alert`, `daisy_tip` (updated in migration 013).
+* Indexes optimize lookup for unread notifications: `idx_notifications_user_unread` (`user_id`, `created_at desc` where `is_read = false`).
+
+## 10. Dynamic Calculations
+Dynamic reports, health scores, financial personalities, and achievement locks are computed in-memory in the service layer, keeping the database light and simple.
+
+## 11. Planned Future Schema Modifications
+The remaining tables (e.g., Chat logs) will be detailed in later phases.

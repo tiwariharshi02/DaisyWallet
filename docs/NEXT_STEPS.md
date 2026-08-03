@@ -11,18 +11,17 @@ This document provides a handoff summary for the next AI assistant to continue d
 * **Phase 4 (Expenses Tracking)**: Complete.
 * **Phase 5 (Savings Goals)**: Complete.
 * **Phase 6 (Dashboard & Analytics)**: Complete.
+* **Phase 7 (Monthly Reports & Achievements)**: Complete.
 
 ## 2. Completed Phases
-* **Phase 1**: Configured Express.js, TypeScript, Supabase connections, Helmet, CORS, Morgan logger, rate limiters, global error handling, and health checks.
-* **Phase 2**: Completed signup, login, logout, and token me checks under `/api/v1/auth/`.
-* **Phase 3**: Completed User Profile GET and PUT endpoints under `/api/v1/user/profile`.
-* **Phase 4**: Completed Expenses GET, POST, PUT, and DELETE endpoints under `/api/v1/expenses/` with query filters, sorting, soft deletes, category joins, and spent summary calculations.
-* **Phase 5**: Completed Savings Goals GET, POST, PUT (including contribution logging), and DELETE endpoints under `/api/v1/goals/` with dynamic calculations (`progressPercentage`, `remainingAmount`, `remainingDays`, `status`).
-* **Phase 6**: Completed Dashboard & Analytics GET `/api/v1/dashboard/summary` and GET `/api/v1/analytics/spending` endpoints with in-memory calculation logic for safe recommendations, financial health scores, average spending, weekly/monthly trends, category allocations, payment method shares, and completions.
+* **Phases 1–3**: Foundation configurations, Auth signups/logins, and Profile configurations.
+* **Phase 4**: Transaction tracking endpoints under `/api/v1/expenses/` with filters, sorting, and soft deletes.
+* **Phase 5**: Savings goal endpoints under `/api/v1/goals/` with dynamic progress calculations and contribution logging.
+* **Phase 6**: Dashboard aggregates and spending analytics under `/api/v1/dashboard/summary` and `/api/v1/analytics/spending`.
+* **Phase 7**: Monthly reports (`/api/v1/report/monthly`), dynamic financial personality check (`/api/v1/personality`), achievements list (`/api/v1/achievements`), and notification preference management (`/api/v1/notifications`).
 
 ## 3. Remaining Phases
-* **Phase 7**: Monthly Reports & Achievements (streaks, financial health score computations, achievements log).
-* **Phase 8**: Daisy AI & Mascot services (Chatbot logic, "Can I Afford This?" estimations).
+* **Phase 8**: Daisy AI & Mascot services (Chatbot logic, "Can I Afford This?" affordability estimation).
 
 ---
 
@@ -32,95 +31,74 @@ DaisyWallet uses a clean modular architecture:
 backend/
     src/
         config/         # env parsing, Supabase administrative client init
-        controllers/    # HTTP Controllers (auth, profile, expense, goal, dashboard, analytics)
+        controllers/    # HTTP Controllers
         database/       # Schema files, tables migrations (migrations/)
         middleware/     # Auth checks, input validators, logging, errors
         models/         # Core schemas/types definitions
-        routes/         # Route routers (auth, profile, expense, goal, dashboard, analytics, index)
-        services/       # Business logic (auth, profile, expense, goal, dashboard, analytics)
-        types/          # declaration merging, TS schemas
+        routes/         # Route routers
+        services/       # Business logic
+        types/          # TS schemas
         utils/          # AppError class, async controller wrappers
         validators/     # Zod payload request validators
-        app.ts          # Express setup
-        server.ts       # HTTP Server launcher
 ```
 
 ### Key Architectural Decisions
-* **API Versioning**: All active features are versioned under `/api/v1/`.
-* **No Database Persistence for Calculated Values**: Values like Financial Score, Financial Personality, remaining days for goals, progress percentages, and budget utilization are calculated dynamically by services.
-* **Soft Deletes**: Deleting rows sets `deleted_at = now()` rather than running hard drops.
+* **Dynamic Calculations**: Business values like remaining goal days, progress percentage, budget utilization, financial health scores, personalities, and achievements are computed dynamically inside the service layer on-demand.
+* **Notifications**: Table `public.notifications` supports `budget_alert`, `goal_reminder`, `monthly_report_ready`, `achievement`, `overspending_alert`, and `'daisy_tip'` types.
 
 ---
 
 ## 5. Existing Endpoints
 
-| Method | Endpoint | Auth Required | Payload / Query | Description |
-| :--- | :--- | :---: | :---: | :--- |
-| **GET** | `/health` | No | *None* | Root health check |
-| **GET** | `/api/v1/health` | No | *None* | Versioned health check |
-| **POST** | `/api/v1/auth/signup` | No | `{ name, email, password }` | Register user & create profile |
-| **POST** | `/api/v1/auth/login` | No | `{ email, password }` | Authenticate & get JWT tokens |
-| **POST** | `/api/v1/auth/logout` | Yes | *Bearer Token* | Terminate session & invalidate token |
-| **GET** | `/api/v1/auth/me` | Yes | *Bearer Token* | Retrieve profile & creation timestamp |
-| **GET** | `/api/v1/user/profile` | Yes | *Bearer Token* | Retrieve complete user profile details |
-| **PUT** | `/api/v1/user/profile` | Yes | `{ fullName, avatarUrl, currency, monthlyBudget, theme, onboardingCompletedAt, notificationPreferences }` | Update user profile details |
-| **GET** | `/api/v1/expenses` | Yes | *Optional Filters* | List paginated expenses + spent summary |
-| **POST** | `/api/v1/expenses` | Yes | `{ title, amount, categoryId, paymentMethod, expenseDate, emoji, note }` | Log a new transaction |
-| **PUT** | `/api/v1/expenses/:id` | Yes | `{ title, amount, categoryId, paymentMethod, expenseDate, emoji, note }` | Update a transaction |
-| **DELETE**| `/api/v1/expenses/:id` | Yes | *None (Params ID)* | Soft-delete a transaction |
-| **GET** | `/api/v1/goals` | Yes | *Optional Filters* | List paginated savings goals |
-| **POST** | `/api/v1/goals` | Yes | `{ name, emoji, color, targetAmount, deadline }` | Create a new savings goal |
-| **PUT** | `/api/v1/goals/:id` | Yes | `{ name, emoji, color, targetAmount, deadline, status, amount, note }` | Update a goal settings or log contribution savings deposit |
-| **DELETE**| `/api/v1/goals/:id` | Yes | *None (Params ID)* | Soft-delete a savings goal |
-| **GET** | `/api/v1/dashboard/summary` | Yes | *None* | Retrieve complete dashboard summary stats |
-| **GET** | `/api/v1/analytics/spending` | Yes | *None* | Retrieve category, weekly, monthly spent analytics |
+| Method | Endpoint | Auth Required | Description |
+| :--- | :--- | :---: | :--- |
+| **GET** | `/health` | No | Root health check |
+| **GET** | `/api/v1/health` | No | Versioned health check |
+| **POST** | `/api/v1/auth/signup` | No | Register user & create profile |
+| **POST** | `/api/v1/auth/login` | No | Authenticate & get JWT tokens |
+| **POST** | `/api/v1/auth/logout` | Yes | Invalidate token |
+| **GET** | `/api/v1/auth/me` | Yes | Retrieve session info |
+| **GET** | `/api/v1/user/profile` | Yes | Retrieve profile details |
+| **PUT** | `/api/v1/user/profile` | Yes | Update profile details |
+| **GET** | `/api/v1/expenses` | Yes | List expenses + spent summary |
+| **POST** | `/api/v1/expenses` | Yes | Log a new transaction |
+| **PUT** | `/api/v1/expenses/:id` | Yes | Update a transaction |
+| **DELETE**| `/api/v1/expenses/:id` | Yes | Soft-delete a transaction |
+| **GET** | `/api/v1/goals` | Yes | List savings goals |
+| **POST** | `/api/v1/goals` | Yes | Create a new goal |
+| **PUT** | `/api/v1/goals/:id` | Yes | Update goal or log contribution savings deposit |
+| **DELETE**| `/api/v1/goals/:id` | Yes | Soft-delete a goal |
+| **GET** | `/api/v1/dashboard/summary` | Yes | Retrieve dashboard summary stats |
+| **GET** | `/api/v1/analytics/spending` | Yes | Retrieve category, weekly, monthly spent analytics |
+| **GET** | `/api/v1/report/monthly` | Yes | Retrieve dynamic report aggregates, category buffers, and personalized advice |
+| **GET** | `/api/v1/personality` | Yes | Retrieve financial personality badge, descriptions, score, and tips |
+| **GET** | `/api/v1/achievements` | Yes | Retrieve locks, unlocking dates, badges, and statuses for achievements |
+| **GET** | `/api/v1/notifications` | Yes | Retrieve user notifications and unread feed counts |
+| **PUT** | `/api/v1/notifications` | Yes | Update user preferences flags |
 
 ---
 
-## 6. Dependencies Installed
-* **Express.js**, **TypeScript**, **Morgan**, **Helmet**, **CORS**, **Express Rate Limit**, **Supabase JS Client**, **Zod**, **BCrypt**, **JSONWebToken**.
-
----
-
-## 7. Coding Conventions & Standards
-1. **ES Modules (`"type": "module"`)**: Import files with relative extensions, e.g. `import x from './file.js'`.
-2. **Standardized Responses**:
-   * **Success (HTTP 200/201)**:
-     ```json
-     { "success": true, "message": "...", "data": {} }
-     ```
-   * **Failure (HTTP 4xx/5xx)**:
-     ```json
-     { "success": false, "message": "Validation failed/Error description", "errors": ["Detail 1", "Detail 2"] }
-     ```
-3. **TypeScript Verification**: All changes must typecheck using `npm run typecheck` and compile using `npm run build` without warnings.
-
----
-
-## 8. Exact Prompt to Begin Phase 7
+## 6. Exact Prompt to Begin Phase 8
 Copy and paste this prompt to the next AI assistant:
 
 ```text
 You are continuing development of the DaisyWallet backend.
 
-Phases 1 through 6 (Backend Foundation, Authentication, User Profile, Expenses Tracking, Savings Goals, and Dashboard & Analytics) are fully completed, verified, and compiling successfully.
+Phases 1 through 7 (Backend Foundation, Authentication, User Profile, Expenses Tracking, Savings Goals, Dashboard & Analytics, and Monthly Reports & Achievements) are fully completed, verified, and compiling successfully.
 
 Please load the handoff documentation inside docs/NEXT_STEPS.md and docs/DATABASE_SCHEMA.md to understand the current architecture and state.
 
-Your goal is to implement Phase 7: Monthly Reports & Achievements.
+Your goal is to implement Phase 8: Daisy AI & Mascot services.
 
-Specifically, implement the following endpoints and features under /api/v1/reports and /api/v1/achievements:
-
-1. GET    /api/v1/reports  (Retrieve generated monthly reports list for the authenticated user, excluding deleted ones, sorted newest first).
-2. GET    /api/v1/reports/:id  (Retrieve details of a specific monthly report, verifying ownership).
-3. POST   /api/v1/reports/generate  (Trigger a manual monthly report generation for the requested month and year, creating or replacing a row in public.monthly_reports with completed insights, health score breakdowns, and recommendations).
-4. GET    /api/v1/achievements  (Retrieve list of all system achievements, noting which ones the user has earned, along with user streaks).
+Specifically, implement the chatbot routes and affordability check endpoints:
+1. POST /api/v1/daisy/chat  (Send a message to Daisy AI, processing chat context and generating recommendations).
+2. POST /api/v1/daisy/affordability  (Process "Can I Afford This?" estimations against user budgets, savings rates, and active goals).
 
 Requirements:
-- Integrate with public.monthly_reports, public.achievements, and public.user_achievements database tables using the supabaseAdmin client.
-- Protect all reports and achievements routes using the existing authenticate middleware.
-- Return responses using the standardized formatting (success message & data block or failure message & errors array).
+- Integrate with public.daisy_chat and public.affordability_checks tables using the supabaseAdmin client.
+- Protect endpoints using the existing authenticate middleware.
+- Return responses using the standardized formatting.
 - Verify typecheck and build pass cleanly.
 
-Do not start Phase 8 automatically. Once compile checks pass, explain your changes and stop to wait for user approval.
+Do not start any future phases automatically. Once compile checks pass, explain your changes and stop to wait for user approval.
 ```
